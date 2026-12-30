@@ -1,0 +1,9 @@
+node_modules
+.expo
+.env
+.env.*
+dist
+android
+ios
+suf-7
+docs

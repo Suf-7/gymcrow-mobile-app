@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "npx expo export -p web",
+  "buildCommand": "EXPO_NO_DOTENV=1 EXPO_PUBLIC_USE_MOCK=false npx expo export -p web --clear",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
