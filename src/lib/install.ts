@@ -1,5 +1,5 @@
-export const APK_URL = 'https://github.com/Suf-7/gymflow-mobile-app/releases/latest/download/GymCrow.apk';
-export const LATEST_RELEASE_URL = 'https://api.github.com/repos/Suf-7/gymflow-mobile-app/releases/latest';
+export const APK_URL = 'https://github.com/Suf-7/gymcrow-mobile-app/releases/latest/download/GymCrow.apk';
+export const LATEST_RELEASE_URL = 'https://api.github.com/repos/Suf-7/gymcrow-mobile-app/releases/latest';
 
 export type Phone = 'android' | 'iphone' | 'computer';
 

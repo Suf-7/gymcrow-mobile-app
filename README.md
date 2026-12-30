@@ -32,7 +32,7 @@ Staff tools stay on the [GymCrow staff](https://gymcrow-staff.vercel.app) websit
 
 Scan the poster, or open [gymcrow.vercel.app/install](https://gymcrow.vercel.app/install) on your phone. It shows the steps for your phone. Print the [A4 PDF](docs/posters/install-poster.pdf) for a front desk. Gyms can print their own version, with their name and gym code, from Check-in on the staff website.
 
-- **Android:** install the APK from the [latest release](https://github.com/Suf-7/gymflow-mobile-app/releases/latest).
+- **Android:** install the APK from the [latest release](https://github.com/Suf-7/gymcrow-mobile-app/releases/latest).
 - **iPhone or computer:** open [gymcrow.vercel.app](https://gymcrow.vercel.app). On an iPhone, use Share, then Add to Home Screen.
 
 Sign in with the app code from your gym's front desk, or create an account.
