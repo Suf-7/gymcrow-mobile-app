@@ -18,7 +18,9 @@ The phone displays data. The server decides whether the member may enter and whe
 
 Home reads `GET /me/membership` for the total still due and the next due date. Billing reads the invoice and payment lists for the status of each bill. A fee becomes cleared only when the payment provider’s webhook confirms it. The app never marks an invoice paid by itself.
 
-**Entry QR.** The code is generated on the backend. The phone only draws the picture. `GET /me/entry-code` returns a short-lived `payload` and `expiresAt`, or a reason the member cannot enter. The app turns that `payload` string into a QR image. It does not invent the code, and it does not decide whether the member is allowed in.
+**Desk QR.** Members check in by scanning a poster at the front desk. The poster holds a link, `https://…/check-in?d=CODE`. The app saves the scan on the phone first, then sends it to `POST /me/check-ins`. Without a connection it stays saved and goes out when the phone is back online: at once while the app is open, by a background task on Android, or the next time the app is opened. The server decides whether the visit counts, using the membership on the day of the scan.
+
+**Entry QR.** This is the fallback for a member who cannot scan the poster. The code is generated on the backend. The phone only draws the picture. `GET /me/entry-code` returns a short-lived `payload` and `expiresAt`, or a reason the member cannot enter. The app turns that `payload` string into a QR image. It does not invent the code, and it does not decide whether the member is allowed in.
 
 The server checks, in order:
 
@@ -125,7 +127,16 @@ Wrong email or password is `401` with `code: "invalid_credentials"`. Use the sam
 | Method | Path | Response |
 | --- | --- | --- |
 | GET | `/me/entry-code` | `EntryPass` |
+| POST | `/me/check-ins` | `DeskCheckIn`, `201` for a new visit and `200` for one already recorded |
 | GET | `/me/attendance?cursor=` | page of `AttendanceRecord` |
+
+A desk scan sends:
+
+```json
+{ "id": "uuid made by the phone", "code": "value of d in the poster link", "scannedAt": "2027-01-05T10:00:00.000Z", "sentAt": "2027-01-05T13:00:00.000Z" }
+```
+
+and gets back `{ "id": "…", "checkedInAt": "…", "alreadyCheckedIn": false }`. Both times come from the phone, and the server uses only the gap between them. Sending the same `id` again returns the same visit, and so does any scan within 2 hours of another visit. The app keeps a scan after no reply, `401`, `429` or `5xx`, and drops it after any other refusal: `wrong_desk_code`, `membership_expired`, `membership_inactive`, `scan_too_old` (over 7 days) or `invalid_scan`.
 
 When the member may enter:
 
