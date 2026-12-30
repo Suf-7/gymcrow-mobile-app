@@ -1,6 +1,6 @@
 # GymFlow member API
 
-The mobile app is a client. It becomes a working gym app when `EXPO_PUBLIC_USE_MOCK` is unset and `EXPO_PUBLIC_API_URL` points at an HTTPS Express service that implements this contract.
+The mobile app is a client. It becomes a working gym app when `EXPO_PUBLIC_USE_MOCK` is unset and `EXPO_PUBLIC_API_URL` points at a service that implements this contract. That service is the Forma Gym backend, at `https://formagyms.vercel.app/api/member/v1`.
 
 The app never talks to the database. It never collects a card number or CVV. Staff tools (plans, invoices, product catalog, publishing videos, scanning the entry QR) stay on the web app, but those actions have to exist on the same backend or the member screens have nothing real to show.
 
@@ -65,11 +65,13 @@ Omit `cursor` for the first page. `nextCursor: null` means there are no more row
 | Method | Path | Body | Response |
 | --- | --- | --- | --- |
 | POST | `/auth/login` | `{ "email", "password" }` | `{ "token", "profile" }` |
+| POST | `/auth/register` | `{ "name", "email", "phone", "password", "gymCode" }` | `{ "token", "profile" }` |
 | POST | `/auth/logout` | none | `204` |
 | POST | `/auth/password/forgot` | `{ "email" }` | `204` |
 | POST | `/auth/password/reset` | `{ "token", "password" }` | `204` |
 | GET | `/me` | | `MemberProfile` |
 | PATCH | `/me` | `{ "name", "email", "phone" }` | `MemberProfile` |
+| DELETE | `/me` | `{ "password" }` | `204` |
 | GET | `/me/membership` | | `MembershipSummary` |
 
 `MemberProfile`:
@@ -82,13 +84,21 @@ Omit `cursor` for the first page. `nextCursor: null` means there are no more row
   "email": "member@gymflow.test",
   "phone": "+1 555 014 2048",
   "accountStatus": "active",
-  "assignedTrainerName": "Jordan Hale"
+  "assignedTrainerName": "Jordan Hale",
+  "gymName": "GymFlow Demo",
+  "standalone": false
 }
 ```
 
 `accountStatus` is `active` or `disabled`. Login for a disabled member still returns a profile with `accountStatus: "disabled"` and a token. The app then shows the blocked screen and does not open the tabs. `GET /me` for that token returns `403` with `code: "account_disabled"`.
 
-Wrong email or password is `401` with `code: "invalid_credentials"`. Use the same message for unknown emails and bad passwords. Passwords are stored as hashes. Reset tokens expire and are single use. `POST /auth/password/reset` with a bad token is `400` and `code: "invalid_token"`.
+`gymCode` is optional. Without it the account is personal: `standalone` is `true`, and the app shows only workouts and health logs.
+
+The same email can belong to members of different gyms. If the password matches more than one, login returns `409` with `code: "gym_required"` and `gyms: [{ "id", "name" }]`. The app asks which one and repeats the login with `gymId`.
+
+`DELETE /me` erases the profile, logs and sessions. Past visits and payments stay without a name. A wrong password is `403`.
+
+Wrong email or password is `401` with `code: "invalid_credentials"`. Use the same message for unknown emails and bad passwords. Passwords are stored as hashes. Reset tokens are the app codes staff hand out. They expire after 48 hours and are single use. `POST /auth/password/reset` with a bad token is `400` and `code: "invalid_token"`.
 
 `MembershipSummary`:
 
@@ -106,7 +116,7 @@ Wrong email or password is `401` with `code: "invalid_credentials"`. Use the sam
 }
 ```
 
-`status` is `active`, `expired`, or `inactive`. `entryUnavailableReason` is `membership_expired`, `account_disabled`, or `membership_inactive`, and is `null` when `entryAvailable` is true. `amountDue` is the sum of invoices the member can still pay. `nextDueOn` is the earliest open due date, or `null`.
+`status` is `active`, `expired`, or `inactive`. `entryUnavailableReason` is `membership_expired`, `account_disabled`, or `membership_inactive`, and is `null` when `entryAvailable` is true. `startsOn` and `expiresOn` are `null` until the gym starts a plan. `amountDue` is the sum of invoices the member can still pay. `nextDueOn` is the earliest open due date, or `null`.
 
 `PATCH /me` updates name, email, and phone only. Plan, trainer, and account status are staff fields.
 
@@ -144,6 +154,7 @@ Staff scan is not a member route. The web app needs `POST /attendance/check-in` 
 | GET | `/me/invoices?cursor=` | | page of `Invoice` |
 | GET | `/me/payments?cursor=` | | page of `PaymentRecord` |
 | GET | `/me/offers` | | `Offer[]` |
+| GET | `/me/payment-options` | | `PaymentOptions` |
 | GET | `/me/payment-methods` | | `PaymentMethod[]` |
 | POST | `/me/payment-methods/setup` | none | `{ "url" }` |
 | DELETE | `/me/payment-methods/:id` | | `204` |
@@ -151,11 +162,23 @@ Staff scan is not a member route. The web app needs `POST /attendance/check-in` 
 | GET | `/me/autopay` | | `AutopaySettings` |
 | PUT | `/me/autopay` | `{ "enabled", "consent" }` | `AutopaySettings` |
 
-`Invoice`: `id`, `number`, `issuedOn`, `dueOn`, `total`, `currencyCode`, `status`, `description`. `status` is `unpaid`, `paid`, `pending`, or `failed`. The member can open pay only for `unpaid` and `failed`.
+`Invoice`: `id`, `number`, `issuedOn`, `dueOn`, `total`, `amountDue`, `currencyCode`, `status`, `description`. `status` is `unpaid`, `paid`, `pending`, or `failed`. The member can open pay only for `unpaid` and `failed`.
 
 `PaymentRecord`: `id`, `invoiceId`, `amount`, `currencyCode`, `status`, `paidAt`, `reference`. `status` is `pending`, `successful`, or `failed`. `paidAt` and `reference` are `null` until the provider confirms the charge. `reference` is the provider charge id, not a card number.
 
-`Offer`: `id`, `description`, `discountLabel`, `startsOn`, `endsOn`, `eligible`. The app only offers an eligible row whose date window includes today. The server must reject an expired or ineligible `offerId` even if the client sends one.
+`Offer`: `id`, `description`, `discountLabel`, `percentOff`, `startsOn`, `endsOn`, `eligible`. The app only offers an eligible row whose date window includes today. The server must reject an expired or ineligible `offerId` even if the client sends one.
+
+`PaymentOptions`:
+
+```json
+{
+  "cards": false,
+  "invoices": [{ "id": "raast", "label": "Raast", "instructions": "Send to Raast ID …", "needsReference": true }],
+  "orders": [{ "id": "cash", "label": "Pay at the front desk", "instructions": "Pay when you visit.", "needsReference": false }]
+}
+```
+
+These are the ways to pay the gym directly. Send the option `id` as `paymentMethodId`, plus `reference` when `needsReference` is true. The payment stays `pending` until staff confirm the money, and turns `failed` if they reject it. The app hides saved cards and autopay while `cards` is `false`.
 
 `PaymentMethod`: `id`, `brand`, `last4`, `expMonth`, `expYear`. This is all the app stores and displays. Full PAN and CVV never appear in a request or response.
 
@@ -167,7 +190,8 @@ Staff scan is not a member route. The web app needs `POST /attendance/check-in` 
 {
   "invoiceId": "inv_1008",
   "paymentMethodId": "pm_visa",
-  "offerId": "offer_autumn"
+  "offerId": "offer_autumn",
+  "reference": null
 }
 ```
 
@@ -190,7 +214,7 @@ Mark the invoice paid only after the provider confirms the charge. A failed char
 
 `PUT /me/autopay` with `enabled: true` requires `consent: true`. Reject it with `400` and `code: "consent_required"` otherwise. Store `consentedAt`. `enabled: false` stops future scheduled charges and clears `consentedAt`. It does not void invoices that are already due. `amount`, `frequency`, and `nextChargeOn` come from the membership, not from the phone. The app will not offer the switch until amount is greater than 0 and frequency and next charge date are present.
 
-Provider webhooks are required. A payment is `successful` only after the provider says so. Duplicate webhook deliveries must not create a second payment.
+Once cards are enabled, provider webhooks are required. A payment is `successful` only after the provider says so. Duplicate webhook deliveries must not create a second payment.
 
 ## Health
 
@@ -264,19 +288,9 @@ Only published videos are returned. `category` filters to one category string fr
 
 `WorkoutVideo`: `id`, `title`, `description`, `category`, `thumbnailUrl`, `streamUrl`. `thumbnailUrl` may be `null`. `streamUrl` is an HTTPS stream or a YouTube watch URL (`youtube.com/watch?v=`, `youtu.be/`, `/embed/`, or `/shorts/`). The app plays it in place and does not download the file first.
 
-## What the web app still has to provide
+## What is not connected yet
 
-The member app does not call these, and the member features stay empty until they exist:
-
-- Staff login and role checks for admin, trainer, and receptionist.
-- Create and edit members, disable and reactivate accounts, assign a trainer and a plan.
-- Create plans. Price changes apply to future charges only.
-- Issue invoices and record manual payments. Correct a payment only with a reason and a history row.
-- Scan entry codes (`POST /attendance/check-in`) and list attendance by member or date.
-- Publish offers. Create products, adjust stock, and move order fulfilment from `pending` to `processing`, `fulfilled`, or `cancelled`.
-- Upload workout videos and publish or unpublish them. Trainers manage their own uploads. Admins manage all of them.
-- Trainer read of health logs only when `sharedWithTrainer` is true.
-- Payment-provider webhooks that confirm or fail charges exactly once.
+The Forma Gym backend implements everything above except card payments and autopay, which need a merchant account with a payment provider. Until then it answers `cards: false`, an empty list of payment methods, and `400 cards_unavailable` for card setup.
 
 ## Switching the app off the mock
 

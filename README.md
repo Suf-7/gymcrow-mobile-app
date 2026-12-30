@@ -20,9 +20,18 @@ Screenshots are from the iPhone 16 Pro simulator, signed in as the demo member.
 - **Entry** shows a QR code that refreshes on a timer, a reason when entry is blocked, and check-in history.
 - **Train** lists published workout videos, with category filters and playback.
 - **Shop** covers the supplement catalog, search, cart, checkout, and orders.
-- **Account** covers contact details, invoices, card payments, autopay, and private weight and calorie logs.
+- **Account** covers contact details, invoices and payments, private weight and calorie logs, and account deletion.
 
-Staff tools stay on the web app. Card numbers are never entered in GymFlow.
+- **On your own:** sign up without a gym code to use only workouts and health logs.
+
+Staff tools stay on the [Forma Gym](https://formagyms.vercel.app) website, which is also the backend for this app. Card numbers are never entered in GymFlow.
+
+## Get it
+
+- **Android:** install the APK from the [latest release](https://github.com/Suf-7/gymflow-mobile-app/releases/latest).
+- **iPhone or computer:** open [gymflow-member.vercel.app](https://gymflow-member.vercel.app). On an iPhone, use Share, then Add to Home Screen.
+
+Sign in with the app code from your gym's front desk, or create an account.
 
 ## Run it
 
@@ -39,7 +48,7 @@ The app reads two environment variables:
 | Variable | Purpose |
 | --- | --- |
 | `EXPO_PUBLIC_USE_MOCK` | `true` uses the in-memory member seed. Leave it empty to call the gym API. |
-| `EXPO_PUBLIC_API_URL` | Base URL of the gym API when mock mode is off. |
+| `EXPO_PUBLIC_API_URL` | Base URL of the gym API when mock mode is off, such as `https://formagyms.vercel.app/api/member/v1`. |
 
 With mock mode on, sign in as:
 
@@ -57,3 +66,9 @@ npm run lint
 npm run typecheck
 npm test
 ```
+
+## Release
+
+Push a tag such as `v1.0.1`. GitHub Actions builds a signed APK and an app bundle for Google Play, and attaches both to a release. The signing key is in the repository secrets. Keep the backup safe: updates must be signed with the same key.
+
+The browser version deploys to Vercel with `vercel deploy --prod`, using `vercel.json`.
