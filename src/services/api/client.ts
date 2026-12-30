@@ -1,14 +1,19 @@
+import type { GymChoice } from '@/src/types/api';
+
 const NOT_CONFIGURED = 'Set EXPO_PUBLIC_API_URL to connect GymFlow to the gym service.';
 
 export class ApiError extends Error {
   status: number;
   code: string;
+  /** Set with code `gym_required`, when one sign-in fits several gyms. */
+  gyms: GymChoice[];
 
-  constructor(message: string, status: number, code: string) {
+  constructor(message: string, status: number, code: string, gyms: GymChoice[] = []) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.gyms = gyms;
   }
 }
 
@@ -59,26 +64,29 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiError('Network error. Check your connection and try again.', 0, 'network');
   }
 
-  if (response.status === 401) {
+  // A 401 only means an expired session if we sent one. Signing in with a wrong
+  // password is also a 401 and must show the server's own message.
+  if (response.status === 401 && headers.Authorization) {
     onUnauthorized?.();
     throw new ApiError('Your session expired. Sign in again.', 401, 'unauthorized');
   }
 
   if (!response.ok) {
     const payload = await readError(response);
-    throw new ApiError(payload.message, response.status, payload.code);
+    throw new ApiError(payload.message, response.status, payload.code, payload.gyms);
   }
 
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
-async function readError(response: Response): Promise<{ message: string; code: string }> {
+async function readError(response: Response): Promise<{ message: string; code: string; gyms?: GymChoice[] }> {
   try {
-    const body = (await response.json()) as { message?: string; code?: string };
+    const body = (await response.json()) as { message?: string; code?: string; gyms?: GymChoice[] };
     return {
       message: body.message || 'The request failed.',
       code: body.code || 'request_failed',
+      gyms: body.gyms,
     };
   } catch {
     return { message: 'The request failed.', code: 'request_failed' };

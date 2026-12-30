@@ -18,6 +18,19 @@ export type MemberProfile = {
   phone: string;
   accountStatus: AccountStatus;
   assignedTrainerName: string | null;
+  gymName: string;
+  /** True for people using the app without a gym: workouts and health logs only. */
+  standalone: boolean;
+};
+
+export type GymChoice = { id: string; name: string };
+
+export type RegisterBody = {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  gymCode?: string;
 };
 
 export type AuthResponse = {
@@ -28,8 +41,8 @@ export type AuthResponse = {
 export type MembershipSummary = {
   planName: string;
   status: MembershipStatus;
-  startsOn: string;
-  expiresOn: string;
+  startsOn: string | null;
+  expiresOn: string | null;
   amountDue: number;
   currencyCode: string;
   nextDueOn: string | null;
@@ -52,6 +65,8 @@ export type Invoice = {
   issuedOn: string;
   dueOn: string;
   total: number;
+  /** What is left to pay after earlier part payments. */
+  amountDue: number;
   currencyCode: string;
   status: InvoiceStatus;
   description: string;
@@ -71,6 +86,7 @@ export type Offer = {
   id: string;
   description: string;
   discountLabel: string;
+  percentOff: number;
   startsOn: string;
   endsOn: string;
   eligible: boolean;
@@ -82,6 +98,20 @@ export type PaymentMethod = {
   last4: string;
   expMonth: number;
   expYear: number;
+};
+
+/** A way to pay the gym directly. Staff confirm the money before it counts. */
+export type PaymentOption = {
+  id: string;
+  label: string;
+  instructions: string;
+  needsReference: boolean;
+};
+
+export type PaymentOptions = {
+  cards: boolean;
+  invoices: PaymentOption[];
+  orders: PaymentOption[];
 };
 
 export type PaymentSetup = {

@@ -33,8 +33,10 @@ import type {
   Order,
   Page,
   PaymentMethod,
+  PaymentOptions,
   PaymentRecord,
   Product,
+  RegisterBody,
   WeightEntry,
 } from '@/src/types/api';
 
@@ -53,6 +55,21 @@ type MemberState = {
   cartLines: { productId: string; quantity: number }[];
   orders: Order[];
   passwords: Map<string, string>;
+};
+
+const paymentOptions: PaymentOptions = {
+  cards: true,
+  invoices: [
+    {
+      id: 'raast',
+      label: 'Raast',
+      instructions: 'Send to Raast ID 0300 1234567 (GymFlow Demo), then enter the transaction reference.',
+      needsReference: true,
+    },
+  ],
+  orders: [
+    { id: 'cash', label: 'Pay at the front desk', instructions: 'Pay when you visit. Staff will mark it as paid.', needsReference: false },
+  ],
 };
 
 type Idempotent = PaymentRecord | Order;
@@ -138,7 +155,7 @@ async function respond<T>(value: T): Promise<T> {
 }
 
 export const mockApi = {
-  async login(body: { email: string; password: string }) {
+  async login(body: { email: string; password: string; gymId?: string }) {
     const email = body.email.trim().toLowerCase();
     const password = state.passwords.get(email);
     if (!password || password !== body.password) {
@@ -159,6 +176,24 @@ export const mockApi = {
       token: `mock.${state.profile.id}`,
       profile: { ...state.profile },
     });
+  },
+
+  async register(body: RegisterBody) {
+    const email = body.email.trim().toLowerCase();
+    if (state.passwords.has(email)) {
+      throw new ApiError('An account with that email already exists. Sign in instead.', 409, 'email_in_use');
+    }
+    state.passwords.set(email, body.password);
+    state.profile = {
+      ...state.profile,
+      name: body.name,
+      email,
+      phone: body.phone,
+      assignedTrainerName: null,
+      gymName: body.gymCode ? 'GymFlow Demo' : 'GymFlow Personal',
+      standalone: !body.gymCode,
+    };
+    return respond({ token: `mock.${state.profile.id}`, profile: { ...state.profile } });
   },
 
   async logout() {
@@ -205,6 +240,15 @@ export const mockApi = {
     return respond({ ...state.profile });
   },
 
+  async deleteMe(password: string) {
+    requireMember();
+    if (state.passwords.get(state.profile.email) !== password) {
+      throw new ApiError('That password is not correct.', 403, 'invalid_password');
+    }
+    state.passwords.delete(state.profile.email);
+    return respond(undefined);
+  },
+
   async membership() {
     requireMember();
     return respond({ ...state.membership });
@@ -245,6 +289,11 @@ export const mockApi = {
     return respond(offerSeed.map((offer) => ({ ...offer })));
   },
 
+  async paymentOptions() {
+    requireMember();
+    return respond(structuredClone(paymentOptions));
+  },
+
   async paymentMethods() {
     requireMember();
     return respond(state.methods.map((method) => ({ ...method })));
@@ -273,6 +322,7 @@ export const mockApi = {
     invoiceId: string;
     paymentMethodId: string;
     offerId?: string | null;
+    reference?: string | null;
     idempotencyKey: string;
   }) {
     requireMember();
@@ -281,19 +331,21 @@ export const mockApi = {
     const invoice = state.invoices.find((item) => item.id === body.invoiceId);
     if (!invoice) throw new ApiError('That invoice was not found.', 404, 'not_found');
     if (invoice.status === 'paid') throw new ApiError('This invoice is already paid.', 409, 'already_paid');
+    const manual = paymentOptions.invoices.some((item) => item.id === body.paymentMethodId);
     const method = state.methods.find((item) => item.id === body.paymentMethodId);
-    if (!method) throw new ApiError('Choose a saved payment method.', 400, 'payment_method_required');
+    if (!method && !manual) throw new ApiError('Choose a saved payment method.', 400, 'payment_method_required');
+    if (manual && !body.reference) throw new ApiError('Enter the transaction reference.', 422, 'reference_required');
     const discount = body.offerId === 'offer_autumn' ? Math.round(invoice.total * 0.1) : 0;
     const payment: PaymentRecord = {
       id: nextId('pay'),
       invoiceId: invoice.id,
       amount: Math.max(0, invoice.total - discount),
       currencyCode: invoice.currencyCode,
-      status: 'successful',
-      paidAt: new Date().toISOString(),
-      reference: `ch_mock_${body.idempotencyKey.slice(0, 8)}`,
+      status: manual ? 'pending' : 'successful',
+      paidAt: manual ? null : new Date().toISOString(),
+      reference: manual ? (body.reference ?? null) : `ch_mock_${body.idempotencyKey.slice(0, 8)}`,
     };
-    invoice.status = 'paid';
+    invoice.status = manual ? 'pending' : 'paid';
     state.payments = [payment, ...state.payments];
     syncAmountDue();
     idempotency.set(body.idempotencyKey, payment);
@@ -417,12 +469,18 @@ export const mockApi = {
     return respond(buildCart());
   },
 
-  async placeOrder(body: { offerId?: string | null; paymentMethodId: string; idempotencyKey: string }) {
+  async placeOrder(body: {
+    offerId?: string | null;
+    paymentMethodId: string;
+    reference?: string | null;
+    idempotencyKey: string;
+  }) {
     requireMember();
     const cached = idempotency.get(body.idempotencyKey);
     if (cached && 'placedAt' in cached) return respond(structuredClone(cached));
+    const manual = paymentOptions.orders.some((item) => item.id === body.paymentMethodId);
     const method = state.methods.find((item) => item.id === body.paymentMethodId);
-    if (!method) throw new ApiError('Choose a saved payment method.', 400, 'payment_method_required');
+    if (!method && !manual) throw new ApiError('Choose a saved payment method.', 400, 'payment_method_required');
     const cart = buildCart(body.offerId);
     if (cart.items.length === 0) throw new ApiError('Your cart is empty.', 400, 'empty_cart');
     for (const item of cart.items) {
@@ -434,7 +492,7 @@ export const mockApi = {
       placedAt: new Date().toISOString(),
       total: cart.total,
       currencyCode: cart.currencyCode,
-      paymentStatus: 'successful',
+      paymentStatus: manual ? 'pending' : 'successful',
       fulfilmentStatus: 'pending',
       items: cart.items.map((item) => ({ name: item.name, quantity: item.quantity })),
     };

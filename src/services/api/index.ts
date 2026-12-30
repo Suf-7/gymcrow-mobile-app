@@ -13,9 +13,11 @@ import type {
   Order,
   Page,
   PaymentMethod,
+  PaymentOptions,
   PaymentRecord,
   PaymentSetup,
   Product,
+  RegisterBody,
   WeightEntry,
   WorkoutVideo,
 } from '@/src/types/api';
@@ -30,8 +32,11 @@ export function isMockApi() {
 }
 
 const liveApi = {
-  login(body: { email: string; password: string }) {
+  login(body: { email: string; password: string; gymId?: string }) {
     return apiRequest<AuthResponse>('/auth/login', { method: 'POST', body });
+  },
+  register(body: RegisterBody) {
+    return apiRequest<AuthResponse>('/auth/register', { method: 'POST', body });
   },
   logout() {
     return apiRequest<void>('/auth/logout', { method: 'POST' });
@@ -47,6 +52,9 @@ const liveApi = {
   },
   updateMe(body: { name: string; email: string; phone: string }) {
     return apiRequest<MemberProfile>('/me', { method: 'PATCH', body });
+  },
+  deleteMe(password: string) {
+    return apiRequest<void>('/me', { method: 'DELETE', body: { password } });
   },
   membership() {
     return apiRequest<MembershipSummary>('/me/membership');
@@ -66,6 +74,9 @@ const liveApi = {
   offers() {
     return apiRequest<Offer[]>('/me/offers');
   },
+  paymentOptions() {
+    return apiRequest<PaymentOptions>('/me/payment-options');
+  },
   paymentMethods() {
     return apiRequest<PaymentMethod[]>('/me/payment-methods');
   },
@@ -79,6 +90,7 @@ const liveApi = {
     invoiceId: string;
     paymentMethodId: string;
     offerId?: string | null;
+    reference?: string | null;
     idempotencyKey: string;
   }) {
     return apiRequest<PaymentRecord>('/me/payments', {
@@ -87,6 +99,7 @@ const liveApi = {
         invoiceId: body.invoiceId,
         paymentMethodId: body.paymentMethodId,
         offerId: body.offerId ?? null,
+        reference: body.reference ?? null,
       },
       idempotencyKey: body.idempotencyKey,
     });
@@ -139,10 +152,19 @@ const liveApi = {
   updateCart(items: { productId: string; quantity: number }[]) {
     return apiRequest<Cart>('/me/cart', { method: 'PUT', body: { items } });
   },
-  placeOrder(body: { offerId?: string | null; paymentMethodId: string; idempotencyKey: string }) {
+  placeOrder(body: {
+    offerId?: string | null;
+    paymentMethodId: string;
+    reference?: string | null;
+    idempotencyKey: string;
+  }) {
     return apiRequest<Order>('/me/orders', {
       method: 'POST',
-      body: { offerId: body.offerId ?? null, paymentMethodId: body.paymentMethodId },
+      body: {
+        offerId: body.offerId ?? null,
+        paymentMethodId: body.paymentMethodId,
+        reference: body.reference ?? null,
+      },
       idempotencyKey: body.idempotencyKey,
     });
   },

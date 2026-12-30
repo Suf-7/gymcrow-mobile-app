@@ -9,7 +9,8 @@ import {
   msUntilExpiry,
   msUntilRefresh,
 } from '@/src/lib/entry';
-import { selectableOffers } from '@/src/lib/offers';
+import { amountAfterOffer, selectableOffers } from '@/src/lib/offers';
+import { paymentReady } from '@/src/components/PaymentChoice';
 import { canEnableAutopay, withdrawAutopay } from '@/src/lib/autopay';
 import { createIdempotencyKey, reuseIdempotencyKey } from '@/src/lib/idempotency';
 import { dailyCalorieTotal, groupDailyCalories, trainerCanSeeLogs } from '@/src/lib/health';
@@ -43,7 +44,7 @@ describe('offers', () => {
     {
       id: 'ok',
       description: 'Member week',
-      discountLabel: '10% off',
+      discountLabel: '10% off', percentOff: 10,
       startsOn: '2026-09-01',
       endsOn: '2026-09-30',
       eligible: true,
@@ -51,7 +52,7 @@ describe('offers', () => {
     {
       id: 'late',
       description: 'Expired',
-      discountLabel: '5% off',
+      discountLabel: '5% off', percentOff: 10,
       startsOn: '2026-08-01',
       endsOn: '2026-08-31',
       eligible: true,
@@ -59,7 +60,7 @@ describe('offers', () => {
     {
       id: 'blocked',
       description: 'Not for this member',
-      discountLabel: '20% off',
+      discountLabel: '20% off', percentOff: 10,
       startsOn: '2026-09-01',
       endsOn: '2026-09-30',
       eligible: false,
@@ -159,5 +160,25 @@ describe('pagination and errors', () => {
       /Network error/,
     );
     process.env.EXPO_PUBLIC_API_URL = previous;
+  });
+});
+
+describe('paying the gym directly', () => {
+  const raast = { id: 'raast', label: 'Raast', instructions: 'Send it.', needsReference: true };
+  const cash = { id: 'cash', label: 'Desk', instructions: 'Pay later.', needsReference: false };
+
+  it('shows the amount to send after an offer, rounded like the server', () => {
+    const offer = { id: 'o', description: '', discountLabel: '', percentOff: 15, startsOn: '', endsOn: '', eligible: true };
+    expect(amountAfterOffer(8000, undefined)).toBe(8000);
+    expect(amountAfterOffer(8000, offer)).toBe(6800);
+    expect(amountAfterOffer(99.99, offer)).toBe(84.99);
+  });
+
+  it('needs a method, and a reference when the method asks for one', () => {
+    expect(paymentReady([raast, cash], null, '')).toBe(false);
+    expect(paymentReady([raast, cash], 'raast', ' 12 ')).toBe(false);
+    expect(paymentReady([raast, cash], 'raast', 'TX-1234')).toBe(true);
+    expect(paymentReady([raast, cash], 'cash', '')).toBe(true);
+    expect(paymentReady([], 'card_1', '')).toBe(true);
   });
 });
