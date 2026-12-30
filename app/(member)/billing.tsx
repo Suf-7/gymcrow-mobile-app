@@ -2,7 +2,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Choice, PaymentChoice, paymentReady } from '@/src/components/PaymentChoice';
 import { AppButton } from '@/src/components/ui/AppButton';
 import { AppText } from '@/src/components/ui/AppText';
 import { BackButton } from '@/src/components/ui/BackButton';
@@ -18,17 +19,18 @@ import { canEnableAutopay } from '@/src/lib/autopay';
 import { toUserMessage } from '@/src/lib/errors';
 import { formatDate, formatDateTime, formatMoney } from '@/src/lib/format';
 import { createIdempotencyKey, reuseIdempotencyKey } from '@/src/lib/idempotency';
-import { selectableOffers } from '@/src/lib/offers';
+import { amountAfterOffer, selectableOffers } from '@/src/lib/offers';
 import { pageItems } from '@/src/lib/pagination';
 import { api } from '@/src/services/api';
-import { colors, radius, space } from '@/src/theme/tokens';
-import type { Invoice, PaymentMethod } from '@/src/types/api';
+import { colors, space } from '@/src/theme/tokens';
+import type { Invoice } from '@/src/types/api';
 
 export default function BillingScreen() {
   const queryClient = useQueryClient();
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [offerId, setOfferId] = useState<string | null>(null);
   const [methodId, setMethodId] = useState<string | null>(null);
+  const [reference, setReference] = useState('');
   const [payError, setPayError] = useState<string | null>(null);
   const [payMessage, setPayMessage] = useState<string | null>(null);
   const [removeId, setRemoveId] = useState<string | null>(null);
@@ -51,9 +53,14 @@ export default function BillingScreen() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const offers = useQuery({ queryKey: ['offers'], queryFn: () => api.offers() });
-  const methods = useQuery({ queryKey: ['payment-methods'], queryFn: () => api.paymentMethods() });
-  const autopay = useQuery({ queryKey: ['autopay'], queryFn: () => api.autopay() });
+  const options = useQuery({ queryKey: ['payment-options'], queryFn: () => api.paymentOptions() });
+  const takesCards = options.data?.cards ?? false;
+  const manual = options.data?.invoices ?? [];
+  const methods = useQuery({ queryKey: ['payment-methods'], queryFn: () => api.paymentMethods(), enabled: takesCards });
+  const autopay = useQuery({ queryKey: ['autopay'], queryFn: () => api.autopay(), enabled: takesCards });
   const eligible = selectableOffers(offers.data ?? [], new Date());
+
+  const offer = eligible.find((item) => item.id === offerId);
 
   function openInvoice(next: Invoice) {
     if (keyForInvoice.current?.id !== next.id) {
@@ -61,6 +68,8 @@ export default function BillingScreen() {
     }
     setPayError(null);
     setPayMessage(null);
+    setOfferId(null);
+    setReference('');
     setInvoice(next);
   }
 
@@ -71,16 +80,27 @@ export default function BillingScreen() {
         invoiceId: invoice.id,
         paymentMethodId: methodId,
         offerId,
+        reference: manual.some((item) => item.id === methodId && item.needsReference) ? reference.trim() : null,
         idempotencyKey: reuseIdempotencyKey(keyForInvoice.current.key),
       });
     },
     onSuccess: (payment) => {
-      setPayMessage(payment.status === 'successful' ? 'Payment successful.' : 'Payment failed. You can retry.');
+      // The key belongs to this payment. A later attempt on the same invoice is a new one.
+      if (payment.status !== 'failed') keyForInvoice.current = null;
+      setPayMessage(
+        payment.status === 'successful'
+          ? 'Payment successful.'
+          : payment.status === 'pending'
+            ? 'Sent to your gym. It shows as paid once staff confirm the money.'
+            : 'Payment failed. You can retry.',
+      );
       setPayError(payment.status === 'failed' ? 'The provider did not confirm this payment.' : null);
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       queryClient.invalidateQueries({ queryKey: ['membership'] });
+      queryClient.invalidateQueries({ queryKey: ['offers'] });
     },
+    onMutate: () => setPayError(null),
     onError: (error) => setPayError(toUserMessage(error)),
   });
 
@@ -114,7 +134,11 @@ export default function BillingScreen() {
   const paymentRows = pageItems(payments.data?.pages);
 
   return (
-    <Screen title="Billing" kicker="Fees" back={<BackButton />} refreshing={membership.isRefetching} onRefresh={() => membership.refetch()}>
+    <Screen title="Billing" kicker="Fees" back={<BackButton />} refreshing={membership.isRefetching} onRefresh={() => {
+        membership.refetch();
+        invoices.refetch();
+        payments.refetch();
+      }}>
       {membership.isLoading ? <LoadingSkeleton lines={1} height={88} /> : null}
       {membership.isError ? <ErrorState error={membership.error} onRetry={() => membership.refetch()} /> : null}
       {membership.data ? (
@@ -126,7 +150,7 @@ export default function BillingScreen() {
       <SectionHeader title="Invoices" />
       {invoices.isLoading ? <LoadingSkeleton lines={2} height={64} /> : null}
       {invoices.isError ? <ErrorState error={invoices.error} onRetry={() => invoices.refetch()} /> : null}
-      {invoiceRows.length === 0 && !invoices.isLoading ? (
+      {invoiceRows.length === 0 && invoices.isSuccess ? (
         <AppText variant="caption">No invoices yet.</AppText>
       ) : null}
       <View style={styles.list}>
@@ -134,7 +158,7 @@ export default function BillingScreen() {
           <ListRow
             key={row.id}
             title={row.number}
-            subtitle={`${row.description} · due ${formatDate(row.dueOn)} · ${formatMoney(row.total, row.currencyCode)}`}
+            subtitle={`${row.description} · due ${formatDate(row.dueOn)} · ${formatMoney(row.amountDue > 0 ? row.amountDue : row.total, row.currencyCode)}`}
             trailing={<PaymentStatus status={row.status} />}
             onPress={row.status === 'unpaid' || row.status === 'failed' ? () => openInvoice(row) : undefined}
           />
@@ -149,13 +173,14 @@ export default function BillingScreen() {
           <ListRow
             key={row.id}
             title={formatMoney(row.amount, row.currencyCode)}
-            subtitle={row.paidAt ? formatDateTime(row.paidAt) : 'Not confirmed'}
+            subtitle={row.paidAt ? formatDateTime(row.paidAt) : row.status === 'failed' ? 'Not received' : 'Waiting for your gym'}
             trailing={<PaymentStatus status={row.status} />}
           />
         ))}
       </View>
-      {paymentRows.length === 0 && !payments.isLoading ? <AppText variant="caption">No payments yet.</AppText> : null}
+      {paymentRows.length === 0 && payments.isSuccess ? <AppText variant="caption">No payments yet.</AppText> : null}
 
+      {takesCards ? <>
       <SectionHeader title="Cards" />
       <AppText variant="caption">Card numbers stay with the payment provider. GymFlow only keeps a token and the last four digits.</AppText>
       {(methods.data ?? []).map((method) => (
@@ -188,26 +213,53 @@ export default function BillingScreen() {
           )}
         </View>
       ) : null}
+      </> : null}
 
       <BottomSheet visible={invoice != null} title={invoice ? `Pay ${invoice.number}` : 'Pay'} onClose={() => setInvoice(null)}>
         {invoice ? (
           <View style={styles.stack}>
-            <AppText variant="metricLarge">{formatMoney(invoice.total, invoice.currencyCode)}</AppText>
-            <Choice label="No offer" selected={offerId == null} onPress={() => setOfferId(null)} />
-            {eligible.map((offer) => (
-              <Choice key={offer.id} label={offer.discountLabel} selected={offerId === offer.id} onPress={() => setOfferId(offer.id)} />
-            ))}
-            {(methods.data ?? []).map((method: PaymentMethod) => (
-              <Choice
-                key={method.id}
-                label={`${method.brand} ···· ${method.last4}`}
-                selected={methodId === method.id}
-                onPress={() => setMethodId(method.id)}
+            <AppText variant="metricLarge">
+              {formatMoney(amountAfterOffer(invoice.amountDue, offer), invoice.currencyCode)}
+            </AppText>
+            {payMessage && !payError ? null : (
+              <>
+                {eligible.length > 0 ? (
+                  <Choice label="No offer" selected={offerId == null} onPress={() => setOfferId(null)} />
+                ) : null}
+                {eligible.map((item) => (
+                  <Choice
+                    key={item.id}
+                    label={`${item.discountLabel} · ${item.description}`}
+                    selected={offerId === item.id}
+                    onPress={() => setOfferId(item.id)}
+                  />
+                ))}
+                {options.isLoading ? <LoadingSkeleton lines={1} height={48} /> : null}
+                {options.isError ? <ErrorState error={options.error} onRetry={() => options.refetch()} /> : null}
+                {options.data ? (
+                  <PaymentChoice
+                    options={manual}
+                    cards={methods.data ?? []}
+                    selected={methodId}
+                    onSelect={setMethodId}
+                    reference={reference}
+                    onReference={setReference}
+                  />
+                ) : null}
+              </>
+            )}
+            {payError ? <AppText variant="caption" color={colors.danger} accessibilityRole="alert">{payError}</AppText> : null}
+            {payMessage ? <AppText variant="body">{payMessage}</AppText> : null}
+            {payMessage && !payError ? (
+              <AppButton label="Done" variant="dark" onPress={() => setInvoice(null)} />
+            ) : manual.length > 0 || (methods.data?.length ?? 0) > 0 ? (
+              <AppButton
+                label={payError ? 'Try again' : manual.some((item) => item.id === methodId) ? 'I have sent the money' : 'Pay invoice'}
+                loading={pay.isPending}
+                disabled={!paymentReady(manual, methodId, reference)}
+                onPress={() => pay.mutate()}
               />
-            ))}
-            {payError ? <AppText variant="caption" color={colors.danger}>{payError}</AppText> : null}
-            {payMessage ? <AppText variant="caption">{payMessage}</AppText> : null}
-            <AppButton label={pay.isError || payMessage?.includes('failed') ? 'Retry payment' : 'Pay invoice'} loading={pay.isPending} disabled={!methodId} onPress={() => pay.mutate()} />
+            ) : null}
           </View>
         ) : null}
       </BottomSheet>
@@ -261,31 +313,11 @@ export default function BillingScreen() {
   );
 }
 
-function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.choice, selected && styles.selected]}>
-      <AppText variant="bodyMedium">{label}</AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   list: {
     gap: space.sm,
   },
   stack: {
     gap: space.md,
-  },
-  choice: {
-    minHeight: 48,
-    borderRadius: radius.input,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'center',
-    paddingHorizontal: space.md,
-  },
-  selected: {
-    borderColor: colors.dark,
-    backgroundColor: colors.neutralBg,
   },
 });
