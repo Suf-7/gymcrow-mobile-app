@@ -43,3 +43,4 @@ yarn-error.*
 
 # leftover Expo scaffold with its own git history
 /suf-7/
+.vercel
