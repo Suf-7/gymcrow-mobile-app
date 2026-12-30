@@ -31,12 +31,12 @@ export default function ResetPasswordScreen() {
   });
 
   return (
-    <Screen title="Choose a new password" kicker="Account" back={<BackButton />}>
+    <Screen title="Choose a password" kicker="Account" back={<BackButton />}>
       <View style={styles.form}>
         {done ? (
           <>
             <AppText variant="body" color={colors.muted}>
-              Your password is updated. Sign in with the new one.
+              Your password is saved. Sign in with the email your gym has for you.
             </AppText>
             <Link href="/(auth)/sign-in">
               <AppText variant="label">Back to sign in</AppText>
@@ -44,13 +44,18 @@ export default function ResetPasswordScreen() {
           </>
         ) : (
           <>
+            <AppText variant="body" color={colors.muted}>
+              Enter the code your gym gave you. It works once.
+            </AppText>
             <Controller
               control={control}
               name="token"
               render={({ field, fieldState }) => (
                 <FormField
-                  label="Reset token"
-                  autoCapitalize="none"
+                  label="App code"
+                  placeholder="XXXXX-XXXXX"
+                  autoCapitalize="characters"
+                  autoCorrect={false}
                   value={field.value}
                   onBlur={field.onBlur}
                   onChangeText={field.onChange}
@@ -63,7 +68,7 @@ export default function ResetPasswordScreen() {
               name="password"
               render={({ field, fieldState }) => (
                 <FormField
-                  label="New password"
+                  label="Password"
                   secureTextEntry
                   value={field.value}
                   onBlur={field.onBlur}
@@ -92,7 +97,7 @@ export default function ResetPasswordScreen() {
               </AppText>
             ) : null}
             <AppButton
-              label="Update password"
+              label="Save password"
               loading={mutation.isPending}
               onPress={handleSubmit((values) => {
                 Keyboard.dismiss();

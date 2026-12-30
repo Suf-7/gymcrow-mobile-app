@@ -12,20 +12,25 @@ import { Screen } from '@/src/components/ui/Screen';
 import { useAuth } from '@/src/features/auth/AuthProvider';
 import { signInSchema, type SignInValues } from '@/src/features/auth/schemas';
 import { toUserMessage } from '@/src/lib/errors';
-import { isMockApi } from '@/src/services/api';
+import { ApiError, isMockApi } from '@/src/services/api';
 import { colors, space } from '@/src/theme/tokens';
+import type { GymChoice } from '@/src/types/api';
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
+  const [gyms, setGyms] = useState<GymChoice[]>([]);
   const { control, handleSubmit } = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
   });
   const mutation = useMutation({
-    mutationFn: (values: SignInValues) => signIn(values.email, values.password),
+    mutationFn: ({ gymId, ...values }: SignInValues & { gymId?: string }) => signIn(values.email, values.password, gymId),
     onMutate: () => setFormError(null),
-    onError: (error) => setFormError(toUserMessage(error)),
+    onError: (error) => {
+      setGyms(error instanceof ApiError ? error.gyms : []);
+      setFormError(toUserMessage(error));
+    },
   });
 
   return (
@@ -78,10 +83,19 @@ export default function SignInScreen() {
               )}
             />
             {formError ? (
-              <AppText variant="caption" color={colors.danger} accessibilityRole="alert">
+              <AppText variant="caption" color={gyms.length ? colors.ink : colors.danger} accessibilityRole="alert">
                 {formError}
               </AppText>
             ) : null}
+            {gyms.map((gym) => (
+              <AppButton
+                key={gym.id}
+                label={gym.name}
+                variant="soft"
+                disabled={mutation.isPending}
+                onPress={handleSubmit((values) => mutation.mutate({ ...values, gymId: gym.id }))}
+              />
+            ))}
             {isMockApi() ? (
               <AppText variant="caption" color={colors.muted}>
                 Demo member: member@gymflow.test / member123. Disabled account: disabled@gymflow.test.
@@ -95,9 +109,17 @@ export default function SignInScreen() {
                 mutation.mutate(values);
               })}
             />
-            <Link href="/(auth)/forgot-password" style={styles.link}>
-              <AppText variant="label">Forgot password</AppText>
-            </Link>
+            <View>
+              <Link href="/(auth)/reset-password" style={styles.link}>
+                <AppText variant="label">I have an app code</AppText>
+              </Link>
+              <Link href="/(auth)/register" style={styles.link}>
+                <AppText variant="label">Create an account</AppText>
+              </Link>
+              <Link href="/(auth)/forgot-password" style={styles.link}>
+                <AppText variant="label">Forgot password</AppText>
+              </Link>
+            </View>
           </View>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -121,7 +143,6 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   link: {
-    minHeight: 44,
-    justifyContent: 'center',
+    paddingVertical: 12,
   },
 });

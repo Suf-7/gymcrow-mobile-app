@@ -1,5 +1,7 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { DeleteAccountSheet } from '@/src/features/auth/DeleteAccountSheet';
 import { Avatar } from '@/src/components/ui/Avatar';
 import { AppButton } from '@/src/components/ui/AppButton';
 import { AppText } from '@/src/components/ui/AppText';
@@ -13,6 +15,8 @@ import { space } from '@/src/theme/tokens';
 export default function AccountScreen() {
   const { profile, signOut } = useAuth();
   const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
+  const standalone = profile?.standalone ?? false;
   const name = profile?.name ?? 'Member';
   const tone = accountTone(profile?.accountStatus ?? 'active');
 
@@ -23,16 +27,23 @@ export default function AccountScreen() {
         <View style={styles.copy}>
           <AppText variant="cardTitle">{name}</AppText>
           <AppText variant="caption">{profile?.email}</AppText>
+          {standalone ? null : <AppText variant="caption">{profile?.gymName}</AppText>}
         </View>
         <StatusPill label={tone.label} tone={tone.tone} />
       </View>
       <View style={styles.list}>
         <ListRow title="Contact details" subtitle="Name, email, and phone" onPress={() => router.push('/(member)/edit-profile')} />
-        <ListRow title="Billing" subtitle="Invoices, cards, and autopay" onPress={() => router.push('/(member)/billing')} />
-        <ListRow title="Health logs" subtitle="Weight, calories, and trainer access" onPress={() => router.push('/(member)/health')} />
-        <ListRow title="Orders" subtitle="Shop payments and fulfilment" onPress={() => router.push('/(member)/orders')} />
+        {standalone ? null : (
+          <ListRow title="Billing" subtitle="Invoices and payments" onPress={() => router.push('/(member)/billing')} />
+        )}
+        <ListRow title="Health logs" subtitle={standalone ? 'Weight and calories' : 'Weight, calories, and trainer access'} onPress={() => router.push('/(member)/health')} />
+        {standalone ? null : (
+          <ListRow title="Orders" subtitle="Shop payments and fulfilment" onPress={() => router.push('/(member)/orders')} />
+        )}
+        <ListRow title="Delete account" subtitle="Erase your details and logs" onPress={() => setDeleting(true)} />
       </View>
       <AppButton label="Sign out" variant="soft" onPress={() => signOut()} style={styles.signOut} />
+      <DeleteAccountSheet visible={deleting} onClose={() => setDeleting(false)} />
     </Screen>
   );
 }

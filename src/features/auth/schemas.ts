@@ -12,7 +12,7 @@ export const forgotSchema = z.object({
 
 export const resetSchema = z
   .object({
-    token: z.string().trim().min(1, 'Enter the reset token.'),
+    token: z.string().trim().min(1, 'Enter your app code.'),
     password: z.string().min(8, 'Use at least 8 characters.'),
     confirm: z.string(),
   })
@@ -21,13 +21,23 @@ export const resetSchema = z
     message: 'Passwords do not match.',
   });
 
+const phone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9][0-9\s-]{6,18}$/, 'Enter a valid phone number.');
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your name.'),
+  email: z.string().trim().email('Enter a valid email.'),
+  phone,
+  password: z.string().min(8, 'Use at least 8 characters.'),
+  gymCode: z.string().trim(),
+});
+
 export const profileSchema = z.object({
   name: z.string().trim().min(2, 'Enter your name.'),
   email: z.string().trim().email('Enter a valid email.'),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9][0-9\s-]{6,18}$/, 'Enter a valid phone number.'),
+  phone,
 });
 
 export const weightSchema = z.object({
@@ -42,6 +52,7 @@ export const calorieSchema = z.object({
 });
 
 export type SignInValues = z.infer<typeof signInSchema>;
+export type RegisterValues = z.infer<typeof registerSchema>;
 export type ForgotValues = z.infer<typeof forgotSchema>;
 export type ResetValues = z.infer<typeof resetSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;

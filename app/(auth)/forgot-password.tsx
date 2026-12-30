@@ -33,10 +33,13 @@ export default function ForgotPasswordScreen() {
       <View style={styles.form}>
         {sent ? (
           <AppText variant="body" color={colors.muted}>
-            If an account exists for that email, reset instructions are on the way.
+            If your gym sends email and an account exists, a code is on the way. You can also ask the front desk for an app code at any time.
           </AppText>
         ) : (
           <>
+            <AppText variant="body" color={colors.muted}>
+              The quickest way is to ask your front desk for an app code.
+            </AppText>
             <Controller
               control={control}
               name="email"
@@ -58,7 +61,7 @@ export default function ForgotPasswordScreen() {
               </AppText>
             ) : null}
             <AppButton
-              label="Send reset link"
+              label="Email me a code"
               loading={mutation.isPending}
               onPress={handleSubmit((values) => {
                 Keyboard.dismiss();
@@ -68,7 +71,7 @@ export default function ForgotPasswordScreen() {
           </>
         )}
         <Link href="/(auth)/reset-password">
-          <AppText variant="label">I already have a reset token</AppText>
+          <AppText variant="label">I have an app code</AppText>
         </Link>
       </View>
     </Screen>
