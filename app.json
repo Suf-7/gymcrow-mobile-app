@@ -1,21 +1,21 @@
 {
   "expo": {
-    "name": "GymFlow",
+    "name": "GymCrow",
     "slug": "gymflow",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "gymflow",
+    "scheme": "gymcrow",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.gymflow.app",
+      "bundleIdentifier": "com.gymcrow.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.gymflow.app",
+      "package": "com.gymcrow.app",
       "adaptiveIcon": {
         "backgroundColor": "#171A16",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -24,6 +24,20 @@
       },
       "predictiveBackGestureEnabled": false,
       "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "gymcrow.vercel.app",
+              "pathPrefix": "/check-in"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -44,7 +58,16 @@
         }
       ],
       "expo-secure-store",
-      "expo-video"
+      "expo-video",
+      "expo-background-task",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "GymCrow uses the camera to read the check-in code at your gym's front desk.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

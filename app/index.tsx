@@ -8,7 +8,7 @@ export default function Index() {
 
   if (status === 'error') {
     return (
-      <Screen title="GymFlow" kicker="Connection">
+      <Screen title="GymCrow" kicker="Connection">
         <ErrorState title="Could not restore your session" error={error} onRetry={retry} />
       </Screen>
     );

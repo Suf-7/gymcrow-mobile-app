@@ -8,7 +8,7 @@ export default function BlockedScreen() {
   const { signOut, profile } = useAuth();
 
   return (
-    <Screen title="Account disabled" kicker="GymFlow">
+    <Screen title="Account disabled" kicker="GymCrow">
       <AppText variant="body" color={colors.muted} style={{ marginBottom: space.lg }}>
         {profile?.name ? `${profile.name}, this` : 'This'} account is disabled. Entry and member services stay blocked
         until the gym reactivates it. Your history is kept.

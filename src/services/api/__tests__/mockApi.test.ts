@@ -9,21 +9,21 @@ describe('member mock seed', () => {
   });
 
   it('signs in the demo member and rejects a bad password', async () => {
-    const session = await mockApi.login({ email: 'member@gymflow.test', password: 'member123' });
+    const session = await mockApi.login({ email: 'member@gymcrow.test', password: 'member123' });
     expect(session.profile.name).toBe('Maya Chen');
     expect(session.profile.memberCode).toBe('GF-1042');
-    await expect(mockApi.login({ email: 'member@gymflow.test', password: 'wrong-pass' })).rejects.toMatchObject({
+    await expect(mockApi.login({ email: 'member@gymcrow.test', password: 'wrong-pass' })).rejects.toMatchObject({
       code: 'invalid_credentials',
     });
   });
 
   it('marks the disabled demo account', async () => {
-    const session = await mockApi.login({ email: 'disabled@gymflow.test', password: 'member123' });
+    const session = await mockApi.login({ email: 'disabled@gymcrow.test', password: 'member123' });
     expect(session.profile.accountStatus).toBe('disabled');
   });
 
   it('pages invoices and pays one invoice once', async () => {
-    const session = await mockApi.login({ email: 'member@gymflow.test', password: 'member123' });
+    const session = await mockApi.login({ email: 'member@gymcrow.test', password: 'member123' });
     setAccessToken(session.token);
     const first = await mockApi.invoices(null);
     expect(first.items).toHaveLength(5);
@@ -50,7 +50,7 @@ describe('member mock seed', () => {
   });
 
   it('issues a short-lived entry code and filters the shop', async () => {
-    const session = await mockApi.login({ email: 'member@gymflow.test', password: 'member123' });
+    const session = await mockApi.login({ email: 'member@gymcrow.test', password: 'member123' });
     setAccessToken(session.token);
     const pass = await mockApi.entryCode();
     expect(pass.available).toBe(true);

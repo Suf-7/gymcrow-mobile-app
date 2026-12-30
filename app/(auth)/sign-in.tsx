@@ -42,7 +42,7 @@ export default function SignInScreen() {
       >
         <Animated.View entering={FadeIn.duration(480)} style={styles.center}>
           <View style={styles.copy}>
-            <AppText variant="caption">GymFlow</AppText>
+            <AppText variant="caption">GymCrow</AppText>
             <AppText variant="pageTitle" heading>
               Welcome back
             </AppText>
@@ -98,7 +98,7 @@ export default function SignInScreen() {
             ))}
             {isMockApi() ? (
               <AppText variant="caption" color={colors.muted}>
-                Demo member: member@gymflow.test / member123. Disabled account: disabled@gymflow.test.
+                Demo member: member@gymcrow.test / member123. Disabled account: disabled@gymcrow.test.
               </AppText>
             ) : null}
             <AppButton

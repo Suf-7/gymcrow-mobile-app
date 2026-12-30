@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  EXPO_PUBLIC_API_URL: https://formagyms.vercel.app/api/member/v1
+  EXPO_PUBLIC_API_URL: https://gymcrow-staff.vercel.app/api/member/v1
   EXPO_PUBLIC_USE_MOCK: ""
 
 jobs:
@@ -51,9 +51,9 @@ jobs:
       - name: Collect and verify the signature
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/*.apk out/GymFlow.apk
-          cp android/app/build/outputs/bundle/release/*.aab out/GymFlow-play-store.aab
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs out/GymFlow.apk | tee certs.txt
+          cp android/app/build/outputs/apk/release/*.apk out/GymCrow.apk
+          cp android/app/build/outputs/bundle/release/*.aab out/GymCrow-play-store.aab
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs out/GymCrow.apk | tee certs.txt
           grep -q "CN=GymFlow" certs.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -63,4 +63,4 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --title "GymFlow ${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" out/* --title "GymCrow ${GITHUB_REF_NAME#v}" --generate-notes

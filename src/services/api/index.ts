@@ -4,6 +4,7 @@ import type {
   AutopaySettings,
   CalorieEntry,
   Cart,
+  DeskCheckIn,
   EntryPass,
   HealthSharing,
   Invoice,
@@ -48,7 +49,7 @@ const liveApi = {
     return apiRequest<void>('/auth/password/reset', { method: 'POST', body });
   },
   me() {
-    return apiRequest<MemberProfile>('/me');
+    return apiRequest<MemberProfile>('/me', { timeoutMs: 10_000 });
   },
   updateMe(body: { name: string; email: string; phone: string }) {
     return apiRequest<MemberProfile>('/me', { method: 'PATCH', body });
@@ -61,6 +62,9 @@ const liveApi = {
   },
   entryCode() {
     return apiRequest<EntryPass>('/me/entry-code');
+  },
+  deskCheckIn(body: { id: string; code: string; scannedAt: string; sentAt: string }) {
+    return apiRequest<DeskCheckIn>('/me/check-ins', { method: 'POST', body, timeoutMs: 10_000 });
   },
   attendance(cursor: string | null) {
     return apiRequest<Page<AttendanceRecord>>(withQuery('/me/attendance', { cursor }));

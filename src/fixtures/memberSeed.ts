@@ -22,11 +22,11 @@ export const activeMember: MemberProfile = {
   id: 'mem_maya',
   memberCode: 'GF-1042',
   name: 'Maya Chen',
-  email: 'member@gymflow.test',
+  email: 'member@gymcrow.test',
   phone: '+1 555 014 2048',
   accountStatus: 'active',
   assignedTrainerName: 'Jordan Hale',
-  gymName: 'GymFlow Demo',
+  gymName: 'GymCrow Demo',
   standalone: false,
 };
 
@@ -34,11 +34,11 @@ export const disabledMember: MemberProfile = {
   id: 'mem_alex',
   memberCode: 'GF-1088',
   name: 'Alex Rivera',
-  email: 'disabled@gymflow.test',
+  email: 'disabled@gymcrow.test',
   phone: '+1 555 014 2090',
   accountStatus: 'disabled',
   assignedTrainerName: null,
-  gymName: 'GymFlow Demo',
+  gymName: 'GymCrow Demo',
   standalone: false,
 };
 
@@ -332,7 +332,7 @@ export const productSeed: Product[] = [
   {
     id: 'prod_shaker',
     name: 'Shaker bottle',
-    description: '700 ml shaker with the GymFlow mark.',
+    description: '700 ml shaker with the GymCrow mark.',
     imageUrl: null,
     price: 1500,
     currencyCode: 'PKR',

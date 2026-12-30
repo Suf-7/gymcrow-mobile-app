@@ -6,9 +6,9 @@ export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Not found', headerShown: false }} />
-      <Screen title="That screen is missing" kicker="GymFlow">
+      <Screen title="That screen is missing" kicker="GymCrow">
         <Link href="/">
-          <AppText variant="label">Back to GymFlow</AppText>
+          <AppText variant="label">Back to GymCrow</AppText>
         </Link>
       </Screen>
     </>

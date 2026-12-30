@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ApiError, api, setAccessToken, setUnauthorizedHandler } from '@/src/services/api';
-import { clearToken, readToken, saveToken } from '@/src/services/sessionStore';
+import { addNetworkStateListener } from 'expo-network';
+import { forgetScans } from '@/src/features/check-in/scanQueue';
+import { clearSession, readProfile, readToken, saveProfile, saveToken } from '@/src/services/sessionStore';
 import type { AuthResponse, MemberProfile, RegisterBody } from '@/src/types/api';
 
 export type AuthStatus = 'loading' | 'signed_out' | 'member' | 'disabled' | 'error';
@@ -26,11 +28,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
+  // Showing the saved profile because the gym could not be reached.
+  const [offline, setOffline] = useState(false);
 
   const applyProfile = useCallback((next: MemberProfile) => {
     setProfile(next);
     setError(null);
     setStatus(next.accountStatus === 'disabled' ? 'disabled' : 'member');
+    setOffline(false);
+    saveProfile(next).catch(() => undefined);
   }, []);
 
   // Cached bills, passes and health logs must not survive into the next account.
@@ -39,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setStatus('signed_out');
     queryClient.clear();
-    await clearToken();
+    await clearSession();
   }, [queryClient]);
 
   const signOut = useCallback(async () => {
@@ -54,9 +60,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const deleteAccount = useCallback(
     async (password: string) => {
       await api.deleteMe(password);
+      if (profile) await forgetScans(profile.id);
       await endSession();
     },
-    [endSession],
+    [endSession, profile],
   );
 
   useEffect(() => {
@@ -89,9 +96,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (restoreError instanceof ApiError && restoreError.status === 401) {
-          await clearToken();
+          await clearSession();
           setAccessToken(null);
           setStatus('signed_out');
+          return;
+        }
+        // Members must be able to open the app and check in without a connection.
+        const saved = restoreError instanceof ApiError && restoreError.status === 0 ? await readProfile() : null;
+        if (cancelled) return;
+        if (saved) {
+          setProfile(saved);
+          setStatus('member');
+          setOffline(true);
           return;
         }
         setError(restoreError);
@@ -132,6 +148,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const next = await api.me();
     applyProfile(next);
   }, [applyProfile]);
+
+  useEffect(() => {
+    if (!offline) return;
+    const listener = addNetworkStateListener((state) => {
+      if (!state.isConnected || state.isInternetReachable === false) return;
+      refreshProfile().catch((refreshError) => {
+        if (refreshError instanceof ApiError && refreshError.code === 'account_disabled') setStatus('disabled');
+      });
+    });
+    return () => listener.remove();
+  }, [offline, refreshProfile]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

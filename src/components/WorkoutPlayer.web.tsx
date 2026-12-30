@@ -30,7 +30,7 @@ export function WorkoutPlayer({ url, title }: Props) {
       )}
       <AppButton label="Open video" variant="soft" onPress={() => Linking.openURL(url)} />
       <AppText variant="caption" accessibilityLabel={`Playback for ${title}`}>
-        Playback streams from the gym library. Opening the video leaves GymFlow.
+        Playback streams from the gym library. Opening the video leaves GymCrow.
       </AppText>
     </View>
   );

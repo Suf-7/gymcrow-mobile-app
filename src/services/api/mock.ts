@@ -25,6 +25,7 @@ import type {
   AutopaySettings,
   CalorieEntry,
   Cart,
+  DeskCheckIn,
   EntryPass,
   HealthSharing,
   Invoice,
@@ -63,7 +64,7 @@ const paymentOptions: PaymentOptions = {
     {
       id: 'raast',
       label: 'Raast',
-      instructions: 'Send to Raast ID 0300 1234567 (GymFlow Demo), then enter the transaction reference.',
+      instructions: 'Send to Raast ID 0300 1234567 (GymCrow Demo), then enter the transaction reference.',
       needsReference: true,
     },
   ],
@@ -190,7 +191,7 @@ export const mockApi = {
       email,
       phone: body.phone,
       assignedTrainerName: null,
-      gymName: body.gymCode ? 'GymFlow Demo' : 'GymFlow Personal',
+      gymName: body.gymCode ? 'GymCrow Demo' : 'GymCrow Personal',
       standalone: !body.gymCode,
     };
     return respond({ token: `mock.${state.profile.id}`, profile: { ...state.profile } });
@@ -269,6 +270,19 @@ export const mockApi = {
     });
   },
 
+  async deskCheckIn(body: { id: string; code: string; scannedAt: string; sentAt: string }): Promise<DeskCheckIn> {
+    requireMember();
+    const at = Date.parse(body.scannedAt);
+    const near = state.attendance.find((item) => Math.abs(Date.parse(item.checkedInAt) - at) < 2 * 3600_000);
+    if (near) return respond({ ...near, alreadyCheckedIn: true });
+    if (!state.membership.entryAvailable) {
+      throw new ApiError('Your membership has expired. Renew it before you check in.', 409, 'membership_expired');
+    }
+    const visit = { id: body.id, checkedInAt: body.scannedAt };
+    state.attendance.unshift(visit);
+    return respond({ ...visit, alreadyCheckedIn: false });
+  },
+
   async attendance(cursor: string | null) {
     requireMember();
     return respond(pageOf(state.attendance, cursor));
@@ -309,7 +323,7 @@ export const mockApi = {
       expYear: 2029,
     };
     state.methods.push(method);
-    return respond({ url: 'https://example.com/gymflow-mock-card-setup' });
+    return respond({ url: 'https://example.com/gymcrow-mock-card-setup' });
   },
 
   async deletePaymentMethod(id: string) {
