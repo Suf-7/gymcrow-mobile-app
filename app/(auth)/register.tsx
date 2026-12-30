@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Keyboard, StyleSheet, View } from 'react-native';
@@ -15,10 +16,11 @@ import { colors, space } from '@/src/theme/tokens';
 
 export default function RegisterScreen() {
   const { register } = useAuth();
+  const { gym } = useLocalSearchParams<{ gym?: string }>();
   const [formError, setFormError] = useState<string | null>(null);
   const { control, handleSubmit } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: '', email: '', phone: '', password: '', gymCode: '' },
+    defaultValues: { name: '', email: '', phone: '', password: '', gymCode: typeof gym === 'string' ? gym : '' },
   });
   const mutation = useMutation({
     mutationFn: ({ gymCode, ...values }: RegisterValues) => register({ ...values, gymCode: gymCode || undefined }),

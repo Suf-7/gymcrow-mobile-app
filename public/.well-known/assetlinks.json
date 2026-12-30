@@ -1,0 +1,6 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "com.gymflow.app", "sha256_cert_fingerprints": ["9B:CB:C9:68:61:9D:E9:58:23:CD:80:73:73:19:D8:4A:96:13:00:1C:F7:CA:42:C5:AE:B0:25:89:01:C1:B4:5E"] }
+  }
+]

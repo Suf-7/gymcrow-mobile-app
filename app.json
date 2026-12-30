@@ -2,7 +2,7 @@
   "expo": {
     "name": "GymFlow",
     "slug": "gymflow",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "gymflow",
@@ -24,6 +24,20 @@
       },
       "predictiveBackGestureEnabled": false,
       "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "gymflow-member.vercel.app",
+              "pathPrefix": "/check-in"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -44,7 +58,16 @@
         }
       ],
       "expo-secure-store",
-      "expo-video"
+      "expo-video",
+      "expo-background-task",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "GymFlow uses the camera to read the check-in code at your gym's front desk.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

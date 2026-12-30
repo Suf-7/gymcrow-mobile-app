@@ -1,10 +1,14 @@
 import { Redirect, Stack } from 'expo-router';
+import { deskLink } from '@/src/features/check-in/deskLink';
 import { useAuth } from '@/src/features/auth/AuthProvider';
 import { colors } from '@/src/theme/tokens';
 
 export default function AuthLayout() {
   const { status } = useAuth();
-  if (status === 'member') return <Redirect href="/(member)/(tabs)" />;
+  if (status === 'member') {
+    const code = deskLink();
+    return <Redirect href={code ? { pathname: '/(member)/scan', params: { d: code } } : '/(member)/(tabs)'} />;
+  }
   if (status === 'disabled') return <Redirect href="/blocked" />;
 
   return (
