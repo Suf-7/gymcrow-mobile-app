@@ -5,6 +5,14 @@
   "buildCommand": "EXPO_NO_DOTENV=1 EXPO_PUBLIC_USE_MOCK=false npm run build:web",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "gymflow-member.vercel.app" }],
+      "destination": "https://gymcrow.vercel.app/:path",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/product/:id", "destination": "/product/[id]" },
     { "source": "/video/:id", "destination": "/video/[id]" }

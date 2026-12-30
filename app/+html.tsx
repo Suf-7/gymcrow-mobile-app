@@ -17,7 +17,7 @@ export default function Root({ children }: { children: ReactNode }) {
           Disable body scrolling on web. This makes ScrollView components work closer to how they do on native.
           However, body scrolling is often nice to have for mobile web. If you want to enable it, remove this line.
         */}
-        <title>GymFlow</title>
+        <title>GymCrow</title>
         <meta name="theme-color" content="#F7F8F5" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icon.png" />

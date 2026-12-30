@@ -23,7 +23,7 @@ const offline = () => new ApiError('Network error.', 0, 'network');
 
 describe('front desk code', () => {
   it('reads only the check-in poster', () => {
-    expect(readDeskCode('https://gymflow-member.vercel.app/check-in?d=ab12cd34ef')).toBe('ab12cd34ef');
+    expect(readDeskCode('https://gymcrow.vercel.app/check-in?d=ab12cd34ef')).toBe('ab12cd34ef');
     expect(readDeskCode(' https://x.test/check-in?gym=1&d=ab12cd34ef#a ')).toBe('ab12cd34ef');
     for (const other of ['FGC:abcdef', 'https://x.test/install?gym=DEMO24', 'https://x.test/check-in?d=', 'https://x.test/check-in?d=a b', '']) {
       expect(readDeskCode(other)).toBeNull();

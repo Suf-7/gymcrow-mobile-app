@@ -13,7 +13,7 @@ export function DeskScanner({ onRead }: Props) {
     return (
       <View style={[styles.fill, styles.ask]}>
         <AppText variant="sectionTitle" color={colors.onDark}>
-          GymFlow needs your camera
+          GymCrow needs your camera
         </AppText>
         <AppText variant="body" color={colors.onDarkMuted}>
           It is only used to read the check-in code at the front desk.

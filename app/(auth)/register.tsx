@@ -29,7 +29,7 @@ export default function RegisterScreen() {
   });
 
   return (
-    <Screen title="Create an account" kicker="GymFlow" back={<BackButton />}>
+    <Screen title="Create an account" kicker="GymCrow" back={<BackButton />}>
       <View style={styles.form}>
         <AppText variant="body" color={colors.muted}>
           Join your gym with its code, or leave the code empty to use workouts and health logs on your own.

@@ -1,8 +1,8 @@
 import { readItem, readJson, removeItem, writeItem, writeJson } from '@/src/services/deviceStore';
 import type { MemberProfile } from '@/src/types/api';
 
-const TOKEN = 'gymflow.session';
-const PROFILE = 'gymflow.profile';
+const TOKEN = 'gymcrow.session';
+const PROFILE = 'gymcrow.profile';
 
 export const readToken = () => readItem(TOKEN);
 export const saveToken = (token: string) => writeItem(TOKEN, token);

@@ -4,7 +4,7 @@ import { sendScans } from '@/src/features/check-in/scanQueue';
 import { getAccessToken, setAccessToken } from '@/src/services/api/client';
 import { readProfile, readToken } from '@/src/services/sessionStore';
 
-const TASK = 'gymflow.send-scans';
+const TASK = 'gymcrow.send-scans';
 
 // The system runs this when the phone has a network, even if the app is closed.
 TaskManager.defineTask(TASK, async () => {

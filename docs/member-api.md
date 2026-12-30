@@ -1,6 +1,6 @@
-# GymFlow member API
+# GymCrow member API
 
-The mobile app is a client. It becomes a working gym app when `EXPO_PUBLIC_USE_MOCK` is unset and `EXPO_PUBLIC_API_URL` points at a service that implements this contract. That service is the Forma Gym backend, at `https://formagyms.vercel.app/api/member/v1`.
+The mobile app is a client. It becomes a working gym app when `EXPO_PUBLIC_USE_MOCK` is unset and `EXPO_PUBLIC_API_URL` points at a service that implements this contract. That service is the GymCrow backend, at `https://gymcrow-staff.vercel.app/api/member/v1`.
 
 The app never talks to the database. It never collects a card number or CVV. Staff tools (plans, invoices, product catalog, publishing videos, scanning the entry QR) stay on the web app, but those actions have to exist on the same backend or the member screens have nothing real to show.
 
@@ -83,11 +83,11 @@ Omit `cursor` for the first page. `nextCursor: null` means there are no more row
   "id": "mem_maya",
   "memberCode": "GF-1042",
   "name": "Maya Chen",
-  "email": "member@gymflow.test",
+  "email": "member@gymcrow.test",
   "phone": "+1 555 014 2048",
   "accountStatus": "active",
   "assignedTrainerName": "Jordan Hale",
-  "gymName": "GymFlow Demo",
+  "gymName": "GymCrow Demo",
   "standalone": false
 }
 ```
@@ -301,7 +301,7 @@ Only published videos are returned. `category` filters to one category string fr
 
 ## What is not connected yet
 
-The Forma Gym backend implements everything above except card payments and autopay, which need a merchant account with a payment provider. Until then it answers `cards: false`, an empty list of payment methods, and `400 cards_unavailable` for card setup.
+The GymCrow backend implements everything above except card payments and autopay, which need a merchant account with a payment provider. Until then it answers `cards: false`, an empty list of payment methods, and `400 cards_unavailable` for card setup.
 
 ## Switching the app off the mock
 

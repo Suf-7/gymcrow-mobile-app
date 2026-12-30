@@ -41,7 +41,7 @@ export default function InstallScreen() {
         <View style={styles.hero}>
           <Mark size={52} />
           <AppText variant="display" heading color={colors.onDark}>
-            Get GymFlow
+            Get GymCrow
           </AppText>
           <AppText variant="body" color={colors.onDarkMuted}>
             Check in, see your plan, pay your fees and follow workouts.
@@ -60,12 +60,12 @@ export default function InstallScreen() {
         {visitor?.phone === 'android' && apk === 'ready' ? (
           <Card style={styles.card}>
             <AppText variant="sectionTitle">Install on Android</AppText>
-            <AppButton label="Download GymFlow" onPress={() => Linking.openURL(APK_URL)} />
+            <AppButton label="Download GymCrow" onPress={() => Linking.openURL(APK_URL)} />
             <Steps
               items={[
-                'Open the downloaded file, GymFlow.apk.',
+                'Open the downloaded file, GymCrow.apk.',
                 'If your phone asks, allow your browser to install apps.',
-                'Tap Install, then open GymFlow and sign in.',
+                'Tap Install, then open GymCrow and sign in.',
               ]}
             />
           </Card>
@@ -73,13 +73,13 @@ export default function InstallScreen() {
         {visitor?.phone === 'android' && apk === 'missing' ? (
           <HomeScreenSteps
             title="Install on Android"
-            items={['Tap the ⋮ menu in Chrome.', 'Choose Add to Home screen, then Install.', 'Open GymFlow from your Home screen and sign in.']}
+            items={['Tap the ⋮ menu in Chrome.', 'Choose Add to Home screen, then Install.', 'Open GymCrow from your Home screen and sign in.']}
           />
         ) : null}
         {visitor?.phone === 'iphone' ? (
           <HomeScreenSteps
             title="Install on iPhone"
-            items={['Tap the Share button in Safari.', 'Scroll down and choose Add to Home Screen, then Add.', 'Open GymFlow from your Home Screen and sign in there.']}
+            items={['Tap the Share button in Safari.', 'Scroll down and choose Add to Home Screen, then Add.', 'Open GymCrow from your Home Screen and sign in there.']}
           />
         ) : null}
         {visitor?.phone === 'computer' ? (

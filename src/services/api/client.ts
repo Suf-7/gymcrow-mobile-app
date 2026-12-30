@@ -1,6 +1,6 @@
 import type { GymChoice } from '@/src/types/api';
 
-const NOT_CONFIGURED = 'Set EXPO_PUBLIC_API_URL to connect GymFlow to the gym service.';
+const NOT_CONFIGURED = 'Set EXPO_PUBLIC_API_URL to connect GymCrow to the gym service.';
 
 export class ApiError extends Error {
   status: number;

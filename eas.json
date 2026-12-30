@@ -19,14 +19,14 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://formagyms.vercel.app/api/member/v1",
+        "EXPO_PUBLIC_API_URL": "https://gymcrow-staff.vercel.app/api/member/v1",
         "EXPO_PUBLIC_USE_MOCK": ""
       }
     },
     "live": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://formagyms.vercel.app/api/member/v1",
+        "EXPO_PUBLIC_API_URL": "https://gymcrow-staff.vercel.app/api/member/v1",
         "EXPO_PUBLIC_USE_MOCK": ""
       },
       "android": {

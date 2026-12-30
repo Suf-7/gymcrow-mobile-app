@@ -4,7 +4,7 @@ import { ApiError, api } from '@/src/services/api';
 import { readJson, removeItem, writeJson } from '@/src/services/deviceStore';
 import type { DeskCheckIn } from '@/src/types/api';
 
-const KEY = 'gymflow.scans';
+const KEY = 'gymcrow.scans';
 const MAX = 20;
 
 export type ScanOutcome =

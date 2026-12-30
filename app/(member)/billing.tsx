@@ -182,7 +182,7 @@ export default function BillingScreen() {
 
       {takesCards ? <>
       <SectionHeader title="Cards" />
-      <AppText variant="caption">Card numbers stay with the payment provider. GymFlow only keeps a token and the last four digits.</AppText>
+      <AppText variant="caption">Card numbers stay with the payment provider. GymCrow only keeps a token and the last four digits.</AppText>
       {(methods.data ?? []).map((method) => (
         <ListRow
           key={method.id}

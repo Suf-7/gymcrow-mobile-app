@@ -64,7 +64,7 @@ const paymentOptions: PaymentOptions = {
     {
       id: 'raast',
       label: 'Raast',
-      instructions: 'Send to Raast ID 0300 1234567 (GymFlow Demo), then enter the transaction reference.',
+      instructions: 'Send to Raast ID 0300 1234567 (GymCrow Demo), then enter the transaction reference.',
       needsReference: true,
     },
   ],
@@ -191,7 +191,7 @@ export const mockApi = {
       email,
       phone: body.phone,
       assignedTrainerName: null,
-      gymName: body.gymCode ? 'GymFlow Demo' : 'GymFlow Personal',
+      gymName: body.gymCode ? 'GymCrow Demo' : 'GymCrow Personal',
       standalone: !body.gymCode,
     };
     return respond({ token: `mock.${state.profile.id}`, profile: { ...state.profile } });
@@ -323,7 +323,7 @@ export const mockApi = {
       expYear: 2029,
     };
     state.methods.push(method);
-    return respond({ url: 'https://example.com/gymflow-mock-card-setup' });
+    return respond({ url: 'https://example.com/gymcrow-mock-card-setup' });
   },
 
   async deletePaymentMethod(id: string) {

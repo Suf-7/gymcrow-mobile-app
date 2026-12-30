@@ -137,7 +137,7 @@ function Result({
   const body = refused
     ? outcome.message
     : outcome.state === 'waiting'
-      ? `There is no connection right now. ${Platform.OS === 'web' ? `Open GymFlow when you are online and this visit goes to ${gymName}.` : `This visit goes to ${gymName} once you are online.`}`
+      ? `There is no connection right now. ${Platform.OS === 'web' ? `Open GymCrow when you are online and this visit goes to ${gymName}.` : `This visit goes to ${gymName} once you are online.`}`
       : `${gymName}, ${formatDateTime(outcome.checkIn.checkedInAt)}`;
 
   return (

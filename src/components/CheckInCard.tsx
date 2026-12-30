@@ -11,7 +11,7 @@ import type { EntryUnavailableReason } from '@/src/types/api';
 
 // Browsers, and so the iPhone Home Screen app, stop when they are closed.
 const sendNote =
-  Platform.OS === 'web' ? 'Sent to your gym when you are online with GymFlow open.' : 'Sent to your gym once you are online.';
+  Platform.OS === 'web' ? 'Sent to your gym when you are online with GymCrow open.' : 'Sent to your gym once you are online.';
 
 /** `blocked` is why the member cannot enter. Leave it empty when it is not known, such as offline. */
 export function CheckInCard({ blocked }: { blocked?: EntryUnavailableReason | null }) {

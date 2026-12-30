@@ -22,10 +22,10 @@ export default function CheckInLink() {
   return (
     <Screen>
       <View style={styles.content}>
-        <Mark size={56} color={colors.ink} />
+        <Mark size={56} color={colors.ink} background={colors.background} />
         <View style={styles.copy}>
           <AppText variant="display" heading>
-            Check in with GymFlow
+            Check in with GymCrow
           </AppText>
           <AppText variant="body" color={colors.muted}>
             Already have the app? Open it and tap Scan to check in. Otherwise sign in here, or install it first.

@@ -17,7 +17,7 @@ const urls = files.map((file) => `/${file}`.replace(/(^|\/)index\.html$/, '$1').
 
 writeFileSync(
   path.join(root, 'sw.js'),
-  `const CACHE = 'gymflow-${hash.digest('hex').slice(0, 12)}';
+  `const CACHE = 'gymcrow-${hash.digest('hex').slice(0, 12)}';
 const FILES = new Set(${JSON.stringify(urls)});
 
 self.addEventListener('install', (event) => {
