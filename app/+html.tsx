@@ -22,6 +22,8 @@ export default function Root({ children }: { children: ReactNode }) {
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icon.png" />
         <ScrollViewStyleReset />
+        {/* Lets the installed web app open without a connection. */}
+        <script dangerouslySetInnerHTML={{ __html: serviceWorker }} />
 
         {/* Using raw CSS styles as an escape-hatch to ensure the background color never flickers in dark-mode. */}
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
@@ -31,6 +33,11 @@ export default function Root({ children }: { children: ReactNode }) {
     </html>
   );
 }
+
+const serviceWorker = `
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}`;
 
 const responsiveBackground = `
 body {

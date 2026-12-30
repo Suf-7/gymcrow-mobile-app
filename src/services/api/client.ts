@@ -44,6 +44,7 @@ type RequestOptions = {
   method?: string;
   body?: unknown;
   idempotencyKey?: string;
+  timeoutMs?: number;
 };
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -53,15 +54,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
+  // A weak signal can leave a request hanging for minutes. Give up and say so.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), options.timeoutMs ?? 30_000);
   let response: Response;
   try {
     response = await fetch(`${base}${path}`, {
       method: options.method ?? 'GET',
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: abort.signal,
     });
   } catch {
     throw new ApiError('Network error. Check your connection and try again.', 0, 'network');
+  } finally {
+    clearTimeout(timer);
   }
 
   // A 401 only means an expired session if we sent one. Signing in with a wrong

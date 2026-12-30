@@ -59,6 +59,12 @@ export type AttendanceRecord = {
   checkedInAt: string;
 };
 
+/** A visit from scanning the front desk code. */
+export type DeskCheckIn = AttendanceRecord & {
+  /** True when this visit was already recorded, by this scan or one shortly before. */
+  alreadyCheckedIn: boolean;
+};
+
 export type Invoice = {
   id: string;
   number: string;

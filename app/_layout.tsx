@@ -1,9 +1,8 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from '@expo-google-fonts/inter';
+// One import for each weight, so the other fourteen font files are not shipped.
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -21,7 +20,10 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    // Try even when the phone says it is offline, so screens explain it instead of staying empty.
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
       retry: 1,
       staleTime: 15_000,
     },
@@ -81,6 +83,8 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(member)" />
         <Stack.Screen name="blocked" />
+        <Stack.Screen name="check-in" />
+        <Stack.Screen name="install" />
       </Stack>
     </>
   );

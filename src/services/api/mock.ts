@@ -25,6 +25,7 @@ import type {
   AutopaySettings,
   CalorieEntry,
   Cart,
+  DeskCheckIn,
   EntryPass,
   HealthSharing,
   Invoice,
@@ -267,6 +268,19 @@ export const mockApi = {
       payload: `${state.profile.memberCode}:${Date.now().toString(36)}`,
       expiresAt: new Date(Date.now() + 45_000).toISOString(),
     });
+  },
+
+  async deskCheckIn(body: { id: string; code: string; scannedAt: string; sentAt: string }): Promise<DeskCheckIn> {
+    requireMember();
+    const at = Date.parse(body.scannedAt);
+    const near = state.attendance.find((item) => Math.abs(Date.parse(item.checkedInAt) - at) < 2 * 3600_000);
+    if (near) return respond({ ...near, alreadyCheckedIn: true });
+    if (!state.membership.entryAvailable) {
+      throw new ApiError('Your membership has expired. Renew it before you check in.', 409, 'membership_expired');
+    }
+    const visit = { id: body.id, checkedInAt: body.scannedAt };
+    state.attendance.unshift(visit);
+    return respond({ ...visit, alreadyCheckedIn: false });
   },
 
   async attendance(cursor: string | null) {
