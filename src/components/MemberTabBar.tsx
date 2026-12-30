@@ -9,6 +9,8 @@ import { colors, radius } from '@/src/theme/tokens';
 type TabRoute = { key: string; name: string };
 
 type Props = {
+  /** Tabs that need a gym, left out for people using the app on their own. */
+  hidden?: string[];
   state: { index: number; routes: TabRoute[] };
   navigation: {
     emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
@@ -24,7 +26,7 @@ const items = {
   account: { label: 'Account', Icon: CircleUser },
 } as const;
 
-export function MemberTabBar({ state, navigation }: Props) {
+export function MemberTabBar({ state, navigation, hidden = [] }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -32,7 +34,7 @@ export function MemberTabBar({ state, navigation }: Props) {
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const item = items[route.name as keyof typeof items];
-        if (!item) return null;
+        if (!item || hidden.includes(route.name)) return null;
         const color = focused ? colors.ink : colors.onDarkMuted;
         return (
           <TabButton

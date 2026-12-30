@@ -7,15 +7,16 @@ import type { MembershipSummary } from '@/src/types/api';
 import { colors, space } from '@/src/theme/tokens';
 
 type Props = {
+  gymName?: string;
   membership: MembershipSummary;
 };
 
-export function MembershipCard({ membership }: Props) {
+export function MembershipCard({ membership, gymName }: Props) {
   const tone = membershipTone(membership.status);
   return (
     <View style={styles.card}>
       <AppText variant="caption" color={colors.onDarkMuted}>
-        Membership
+        {gymName ?? 'Membership'}
       </AppText>
       <View style={styles.row}>
         <AppText variant="pageTitle" color={colors.onDark}>
@@ -24,7 +25,7 @@ export function MembershipCard({ membership }: Props) {
         <StatusPill label={tone.label} tone={tone.tone} />
       </View>
       <AppText variant="body" color={colors.onDarkMuted}>
-        Expires {formatDate(membership.expiresOn)}
+        {membership.expiresOn ? `Expires ${formatDate(membership.expiresOn)}` : 'Your gym has not started a plan for you yet.'}
       </AppText>
       <View style={styles.footer}>
         <AppText variant="caption" color={colors.onDarkMuted}>

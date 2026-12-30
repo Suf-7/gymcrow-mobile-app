@@ -6,6 +6,7 @@ import { Card } from '@/src/components/ui/Card';
 import { ErrorState } from '@/src/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/src/components/ui/LoadingSkeleton';
 import { MembershipCard } from '@/src/components/ui/MembershipCard';
+import { PersonalHome } from '@/src/components/PersonalHome';
 import { QRDisplay } from '@/src/components/ui/QRDisplay';
 import { Screen } from '@/src/components/ui/Screen';
 import { useAuth } from '@/src/features/auth/AuthProvider';
@@ -15,6 +16,11 @@ import { api } from '@/src/services/api';
 import { colors, space } from '@/src/theme/tokens';
 
 export default function HomeScreen() {
+  const { profile } = useAuth();
+  return profile?.standalone ? <PersonalHome name={profile.name} /> : <GymHome />;
+}
+
+function GymHome() {
   const { profile } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   const membership = useQuery({ queryKey: ['membership'], queryFn: () => api.membership() });
@@ -57,7 +63,7 @@ export default function HomeScreen() {
       <View style={styles.stack}>
         {membership.isLoading ? <LoadingSkeleton lines={1} height={160} /> : null}
         {membership.isError ? <ErrorState error={membership.error} onRetry={() => membership.refetch()} /> : null}
-        {membership.data ? <MembershipCard membership={membership.data} /> : null}
+        {membership.data ? <MembershipCard membership={membership.data} gymName={profile?.gymName} /> : null}
 
         {entry.isLoading ? <LoadingSkeleton lines={1} height={220} /> : null}
         {entry.isError ? (

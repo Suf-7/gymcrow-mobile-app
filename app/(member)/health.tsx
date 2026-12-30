@@ -15,8 +15,10 @@ import { LoadingSkeleton } from '@/src/components/ui/LoadingSkeleton';
 import { ErrorState } from '@/src/components/ui/ErrorState';
 import { Screen } from '@/src/components/ui/Screen';
 import { SectionHeader } from '@/src/components/ui/SectionHeader';
+import { useAuth } from '@/src/features/auth/AuthProvider';
 import { calorieSchema, weightSchema, type CalorieValues, type WeightValues } from '@/src/features/auth/schemas';
 import { trainerCanSeeLogs, groupDailyCalories, dailyCalorieTotal } from '@/src/lib/health';
+import { toUserMessage } from '@/src/lib/errors';
 import { formatDate, todayISO } from '@/src/lib/format';
 import { pageItems } from '@/src/lib/pagination';
 import { api } from '@/src/services/api';
@@ -25,6 +27,7 @@ import type { CalorieEntry, WeightEntry } from '@/src/types/api';
 
 export default function HealthScreen() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
   const [weightOpen, setWeightOpen] = useState(false);
   const [calorieOpen, setCalorieOpen] = useState(false);
   const [editingWeight, setEditingWeight] = useState<WeightEntry | null>(null);
@@ -80,7 +83,7 @@ export default function HealthScreen() {
     <Screen title="Health" kicker="Private logs" back={<BackButton />}>
       {sharing.isLoading ? <LoadingSkeleton lines={1} height={72} /> : null}
       {sharing.isError ? <ErrorState error={sharing.error} onRetry={() => sharing.refetch()} /> : null}
-      {sharing.data ? (
+      {sharing.data && !profile?.standalone ? (
         <View style={styles.stack}>
           <AppText variant="body" color={colors.muted}>
             {shared
@@ -243,6 +246,11 @@ function WeightSheet({
           />
         )}
       />
+      {save.isError ? (
+        <AppText variant="caption" color={colors.danger} accessibilityRole="alert">
+          {toUserMessage(save.error)}
+        </AppText>
+      ) : null}
       <AppButton
         label="Save weight"
         loading={save.isPending}
@@ -322,6 +330,11 @@ function CalorieSheet({
           />
         )}
       />
+      {save.isError ? (
+        <AppText variant="caption" color={colors.danger} accessibilityRole="alert">
+          {toUserMessage(save.error)}
+        </AppText>
+      ) : null}
       <AppButton
         label="Save calories"
         loading={save.isPending}

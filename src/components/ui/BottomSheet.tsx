@@ -1,5 +1,5 @@
 import { ReactNode, useEffect } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { fadeTiming, settleSpring } from '@/src/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,21 +29,29 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
 
   return (
     <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
-      <View style={styles.root}>
+      <KeyboardAvoidingView behavior="padding" style={styles.root}>
         <Animated.View style={[styles.backdrop, backdropStyle]}>
           <Pressable accessibilityLabel="Close sheet" style={StyleSheet.absoluteFill} onPress={onClose} />
         </Animated.View>
         <Animated.View style={[styles.sheet, animated, { paddingBottom: insets.bottom + space.lg }]}>
           <View style={styles.handle} />
           <AppText variant="sectionTitle">{title}</AppText>
-          {children}
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
+            {children}
+          </ScrollView>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+  },
+  content: {
+    gap: space.md,
+  },
   root: {
     flex: 1,
     justifyContent: 'flex-end',
